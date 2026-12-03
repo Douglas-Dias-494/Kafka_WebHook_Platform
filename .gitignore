@@ -6,3 +6,4 @@ target/
 *.log
 .env
 src/test/java/dev/hookhub/estudos/
+CLAUDE.md
