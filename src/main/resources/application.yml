@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: hookhub
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hookhub
+    username: hookhub
+    password: hookhub
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 30000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        # O RetryConsumer "dorme" (nack) até o momento do próximo retry.
+        # O tempo de espera precisa ser menor que este valor, senão o broker
+        # considera o consumidor morto e dispara rebalanceamento.
+        max.poll.interval.ms: 900000
+    listener:
+      # Confirmação manual e imediata: o offset só é commitado depois que a
+      # entrega foi tratada (sucesso, retry agendado ou DLQ).
+      ack-mode: manual_immediate
+
+hookhub:
+  # Liga o endpoint /mock/receiver (alvo de teste). Desligue fora de desenvolvimento.
+  mock-receiver:
+    enabled: true
+  delivery:
+    # Total de tentativas (a primeira + retries). Depois disso, vai para a DLQ.
+    max-attempts: 5
+    # Valores curtos para dev. Em produção algo como 5s / 30s / 5m (ou mais).
+    retry-delays:
+      fast: 2s      # após a 1ª falha
+      medium: 5s    # após a 2ª falha
+      slow: 10s     # após a 3ª falha em diante
+  http:
+    connect-timeout: 3s
+    request-timeout: 10s
+  kafka:
+    delivery-concurrency: 3
+    partitions: 6
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+logging:
+  level:
+    dev.hookhub: DEBUG
+    org.apache.kafka: WARN
+    org.springframework.kafka: INFO

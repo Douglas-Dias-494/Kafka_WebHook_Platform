@@ -1,0 +1,38 @@
+### Requests para o IntelliJ HTTP Client ou para a extensão REST Client do VS Code.
+### Suba antes: docker compose up -d  e  mvn spring-boot:run
+
+### 1) Cria uma subscription apontando para o mock-receiver da própria aplicação (70% de falha)
+POST http://localhost:8080/api/v1/subscriptions
+Content-Type: application/json
+
+{
+  "tenantId": "acme",
+  "url": "http://localhost:8080/mock/receiver?failRate=0.7"
+}
+
+### 2) Publica um evento (guarde o eventId da resposta)
+POST http://localhost:8080/api/v1/tenants/acme/events
+Content-Type: application/json
+
+{
+  "type": "order.created",
+  "data": { "orderId": 42, "amount": 199.90 }
+}
+
+### 3) Vê as tentativas de entrega (troque pelo eventId)
+GET http://localhost:8080/api/v1/events/00000000-0000-0000-0000-000000000000/attempts
+
+### 4) Lista subscriptions do tenant
+GET http://localhost:8080/api/v1/tenants/acme/subscriptions
+
+### 5) Destino que sempre falha (vai esgotar as tentativas e cair na DLQ)
+POST http://localhost:8080/api/v1/subscriptions
+Content-Type: application/json
+
+{
+  "tenantId": "broken-corp",
+  "url": "http://localhost:8080/mock/receiver?status=503"
+}
+
+### 6) Métricas
+GET http://localhost:8080/actuator/prometheus
