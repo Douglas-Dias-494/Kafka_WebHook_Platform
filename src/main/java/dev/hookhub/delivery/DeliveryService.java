@@ -70,7 +70,8 @@ public class DeliveryService {
             return;
         }
 
-        if (attempt >= props.delivery().maxAttempts()) {
+        // DLQ por dois motivos: o erro é permanente (ADR 003) ou as tentativas acabaram.
+        if (result.isPermanentFailure() || attempt >= props.delivery().maxAttempts()) {
             audit(task, attempt, Outcome.FAILED_DLQ, result.httpStatus(), result.error(), result.durationMs());
             retryRouter.sendToDlq(rec, attempt, result.error());
         } else {

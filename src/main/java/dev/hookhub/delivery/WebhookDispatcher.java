@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
  * Faz o POST HTTP para o destino. Não conhece Kafka: recebe uma tarefa e devolve um resultado.
  *
  * <p>Pontos de atenção (candidatos a exercício): redirects estão desligados; falta validar a URL
- * contra SSRF (IPs privados/metadata da cloud); toda resposta não-2xx é tratada como falha
- * "retentável" (na prática, 4xx como 400/404 raramente se resolvem com retry).
+ * contra SSRF (IPs privados/metadata da cloud). A separação entre falha permanente e
+ * retentável fica em {@link DispatchResult#isPermanentFailure()} (ADR 003).
  */
 @Component
 public class WebhookDispatcher {

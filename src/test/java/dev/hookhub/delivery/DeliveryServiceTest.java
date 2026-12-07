@@ -114,6 +114,21 @@ class DeliveryServiceTest {
         verifyNoInteractions(dispatcher, router);
     }
 
+    @Test
+    void failureWith404ErrorGoesDirectlyToDlq() throws Exception {
+        // Dado
+        when(dispatcher.dispatch(any(), any(), anyInt())).thenReturn(DispatchResult.httpFailure(404, 8));
+        var rec = record(1);
+
+        // Quando
+        service.handle(rec);
+
+        // Então
+        verify(attempts).insert(any(), any(), eq(subscriptionId), eq(1), eq(Outcome.FAILED_DLQ), eq(404), eq("HTTP 404"), anyLong());
+        verify(router).sendToDlq(rec, 1, "HTTP 404");
+        verify(router, never()).scheduleRetry(any(), anyInt(), any());
+    }
+
     private ConsumerRecord<String, String> record(int attempt) throws Exception {
         ObjectNode payload = json.createObjectNode().put("orderId", 42);
         var task = new DeliveryTask(UUID.randomUUID(), UUID.randomUUID(), subscriptionId, "acme", "order.created", payload, Instant.now());
